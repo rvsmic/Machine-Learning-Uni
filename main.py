@@ -1,65 +1,178 @@
+import pandas as pd
+from config import (
+    DATASETS,
+    N_TREES,
+    MAX_DEPTHS,
+    TOURNAMENT_SIZES,
+    FOLD_SPLIT_K_NUMBER,
+    TEST_RUN_COUNT,
+)
+from data.loader import load_dataset
 import numpy as np
-from data.loader import load_mushroom
 from algorythms.random_forest import RandomForest
-from utils.metrics import accuracy
 from utils.validation import k_fold_split
+from utils.metrics import accuracy, f1_score
+from tqdm import tqdm
 
-X, y, feature_types = load_mushroom("data/agaricus-lepiota.data")
 
-classic_scores = []
-tournament_scores = []
+def print_results(results, n_trees, max_depth, tournament_size):
+    print(
+        f"\nn_trees: {n_trees}, max_depth: {max_depth}, tournament_size: {tournament_size}"
+    )
+    df = pd.DataFrame(
+        {
+            "Accuracy Mean": [
+                results["classic"]["accuracy"]["mean"],
+                results["tournament"]["accuracy"]["mean"],
+            ],
+            "Accuracy Std": [
+                results["classic"]["accuracy"]["std"],
+                results["tournament"]["accuracy"]["std"],
+            ],
+            "F1 Mean": [
+                results["classic"]["f1_score"]["mean"],
+                results["tournament"]["f1_score"]["mean"],
+            ],
+            "F1 Std": [
+                results["classic"]["f1_score"]["std"],
+                results["tournament"]["f1_score"]["std"],
+            ],
+            "Fit Time Mean": [
+                results["classic"]["fit_time"],
+                results["tournament"]["fit_time"],
+            ],
+        },
+        index=["CLASSIC RF", "TOURNAMENT RF"],
+    )
+    print(df.to_string(float_format=lambda x: f"{x:.4f}"))
 
-for run in range(1):
 
-    np.random.seed(run)
+def single_experiment(
+    X, y, feature_types, n_trees, max_depth, tournament_size, run_count=25
+):
+    avg_classic_accuracy = []
+    avg_tournament_accuracy = []
+    avg_classic_f1 = []
+    avg_tournament_f1 = []
+    avg_classic_fit_times = []
+    avg_tournament_fit_times = []
 
-    classic_fold_scores = []
-    tournament_fold_scores = []
+    for run in tqdm(range(run_count), desc="Running experiments"):
+        np.random.seed(run)
 
-    # 5-fold cross validation
-    for X_train, y_train, X_test, y_test in k_fold_split(X, y, k=5):
+        # cls = classic rf ; trn = tournament rf
+        # accuracy
+        cls_acc = []
+        trn_acc = []
+        # f1
+        cls_f1 = []
+        trn_f1 = []
+        # fit times
+        cls_fit_times = []
+        trn_fit_times = []
 
-        # classic rf
-        classic_model = RandomForest(
-            n_trees=20,
-            max_depth=10,
-            feature_types=feature_types,
-            split_strategy="classic"
+        # 5-fold cross validation
+        for X_train, y_train, X_test, y_test in k_fold_split(
+            X, y, k=FOLD_SPLIT_K_NUMBER
+        ):
+            # classic rf
+            classic_model = RandomForest(
+                n_trees=n_trees,
+                max_depth=max_depth,
+                feature_types=feature_types,
+                split_strategy="classic",
+            )
+
+            _, train_time = classic_model.fit(X_train, y_train)
+            classic_preds = classic_model.predict(X_test)
+
+            classic_acc = accuracy(y_test, classic_preds)
+            classic_f1 = f1_score(y_test, classic_preds)
+            cls_acc.append(classic_acc)
+            cls_f1.append(classic_f1)
+            cls_fit_times.append(train_time)
+
+            # tournament rf
+            tournament_model = RandomForest(
+                n_trees=n_trees,
+                max_depth=max_depth,
+                tournament_size=tournament_size,
+                feature_types=feature_types,
+                split_strategy="tournament",
+            )
+
+            _, train_time = tournament_model.fit(X_train, y_train)
+            tournament_preds = tournament_model.predict(X_test)
+
+            tournament_acc = accuracy(y_test, tournament_preds)
+            tournament_f1 = f1_score(y_test, tournament_preds)
+            trn_acc.append(tournament_acc)
+            trn_f1.append(tournament_f1)
+            trn_fit_times.append(train_time)
+
+        avg_classic_accuracy.append(np.mean(cls_acc))
+        avg_tournament_accuracy.append(np.mean(trn_acc))
+        avg_classic_f1.append(np.mean(cls_f1))
+        avg_tournament_f1.append(np.mean(trn_f1))
+        avg_classic_fit_times.append(np.mean(cls_fit_times))
+        avg_tournament_fit_times.append(np.mean(trn_fit_times))
+    return {
+        "classic": {
+            "accuracy": {
+                "mean": np.mean(avg_classic_accuracy),
+                "std": np.std(avg_classic_accuracy),
+                "min": np.min(avg_classic_accuracy),
+                "max": np.max(avg_classic_accuracy),
+            },
+            "f1_score": {
+                "mean": np.mean(avg_classic_f1),
+                "std": np.std(avg_classic_f1),
+                "min": np.min(avg_classic_f1),
+                "max": np.max(avg_classic_f1),
+            },
+            "fit_time": np.mean(avg_classic_fit_times),
+        },
+        "tournament": {
+            "accuracy": {
+                "mean": np.mean(avg_tournament_accuracy),
+                "std": np.std(avg_tournament_accuracy),
+                "min": np.min(avg_tournament_accuracy),
+                "max": np.max(avg_tournament_accuracy),
+            },
+            "f1_score": {
+                "mean": np.mean(avg_tournament_f1),
+                "std": np.std(avg_tournament_f1),
+                "min": np.min(avg_tournament_f1),
+                "max": np.max(avg_tournament_f1),
+            },
+            "fit_time": np.mean(avg_tournament_fit_times),
+        },
+    }
+
+
+def run_experiments():
+    for dataset_name in DATASETS.keys():
+        pretty_name = dataset_name.replace("_", " ").capitalize()
+        print(
+            f"\n=== Results for '{pretty_name}' dataset (for {TEST_RUN_COUNT} runs) ==="
         )
+        for n_trees in N_TREES:
+            for max_depth in MAX_DEPTHS:
+                for tournament_size in TOURNAMENT_SIZES:
+                    X, y, feature_types = load_dataset(dataset_name)
 
-        classic_model.fit(X_train, y_train)
-        classic_preds = classic_model.predict(X_test)
-        classic_acc = accuracy(y_test, classic_preds)
-        classic_fold_scores.append(classic_acc)
+                    results = single_experiment(
+                        X,
+                        y,
+                        feature_types,
+                        n_trees,
+                        max_depth,
+                        tournament_size,
+                        run_count=TEST_RUN_COUNT,
+                    )
 
-
-        # tournament rf
-        tournament_model = RandomForest(
-            n_trees=20,
-            max_depth=10,
-            tournament_size=2,
-            feature_types=feature_types,
-            split_strategy="tournament"  
-        )
-
-        tournament_model.fit(X_train, y_train)
-        tournament_preds = tournament_model.predict(X_test)
-        tournament_acc = accuracy(y_test, tournament_preds)
-        tournament_fold_scores.append(tournament_acc)
-
-    classic_scores.append(np.mean(classic_fold_scores))
-    tournament_scores.append(np.mean(tournament_fold_scores))
+                    print_results(results, n_trees, max_depth, tournament_size)
 
 
-print("\nCLASSIC RF")
-print("Mean:", np.mean(classic_scores))
-print("Std:", np.std(classic_scores))
-print("Min:", np.min(classic_scores))
-print("Max:", np.max(classic_scores))
-
-
-print("\nTOURNAMENT RF")
-print("Mean:", np.mean(tournament_scores))
-print("Std:", np.std(tournament_scores))
-print("Min:", np.min(tournament_scores))
-print("Max:", np.max(tournament_scores))
+if __name__ == "__main__":
+    run_experiments()

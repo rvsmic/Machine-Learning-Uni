@@ -1,7 +1,9 @@
 import numpy as np
 
+
 def accuracy(y_true, y_pred):
     return np.mean(y_true == y_pred)
+
 
 def confusion_matrix(y_true, y_pred):
     classes = np.unique(y_true)
@@ -11,6 +13,7 @@ def confusion_matrix(y_true, y_pred):
         matrix[yt][yp] += 1
 
     return matrix
+
 
 def f1_score(y_true, y_pred, positive_class=1):
     tp = np.sum((y_true == positive_class) & (y_pred == positive_class))

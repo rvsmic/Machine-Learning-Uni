@@ -2,6 +2,8 @@ from collections import Counter
 from algorythms.decision_tree import DecisionTree
 import numpy as np
 from utils.sampling import bootstrap_sample
+from utils.timing import timeit
+
 
 class RandomForest:
     def __init__(
@@ -11,7 +13,7 @@ class RandomForest:
         min_samples_split=2,
         tournament_size=2,
         feature_types=None,
-        split_strategy="tournament"
+        split_strategy="tournament",
     ):
         self.n_trees = n_trees
         self.max_depth = max_depth
@@ -22,6 +24,7 @@ class RandomForest:
 
         self.trees = []
 
+    @timeit
     def fit(self, X, y):
         self.trees = []
 
@@ -33,7 +36,7 @@ class RandomForest:
                 min_samples_split=self.min_samples_split,
                 tournament_size=self.tournament_size,
                 feature_types=self.feature_types,
-                split_strategy=self.split_strategy
+                split_strategy=self.split_strategy,
             )
 
             tree.fit(X_sample, y_sample)
