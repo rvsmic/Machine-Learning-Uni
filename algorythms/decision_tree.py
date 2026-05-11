@@ -78,7 +78,16 @@ def best_split_full_search(X, y, feature_types):
 
     n_features = X.shape[1]
 
-    for feature_idx in range(n_features):
+    feature_subset_size = int(np.sqrt(n_features))
+
+    feature_indices = np.random.choice(
+        n_features,
+        feature_subset_size,
+        replace=False
+    )
+
+    for feature_idx in feature_indices:
+
         is_categorical = feature_types[feature_idx]
         values = X[:, feature_idx]
 
@@ -89,6 +98,14 @@ def best_split_full_search(X, y, feature_types):
             if len(unique_vals) < 2:
                 continue
             thresholds = (unique_vals[:-1] + unique_vals[1:]) / 2
+            MAX_THRESHOLDS = 50
+
+            if len(thresholds) > MAX_THRESHOLDS:
+                thresholds = np.random.choice(
+                thresholds,
+                MAX_THRESHOLDS,
+                replace=False
+            )
 
         for threshold in thresholds:
             X_l, y_l, X_r, y_r = split_dataset(
