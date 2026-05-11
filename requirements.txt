@@ -1,0 +1,3 @@
+numpy # for obvious reasons
+ucimlrepo # for loading datasets
+tqdm # for progress bars

@@ -1,5 +1,6 @@
 import numpy as np
 
+
 def train_test_split(X, y, test_size=0.2, shuffle=True):
     n = len(X)
     indices = np.arange(n)
@@ -12,12 +13,8 @@ def train_test_split(X, y, test_size=0.2, shuffle=True):
     train_idx = indices[:split_idx]
     test_idx = indices[split_idx:]
 
-    return (
-        X[train_idx], y[train_idx],
-        X[test_idx], y[test_idx]
-    )
+    return (X[train_idx], y[train_idx], X[test_idx], y[test_idx])
 
-import numpy as np
 
 def k_fold_split(X, y, k=5, shuffle=True):
     n = len(X)
@@ -32,13 +29,6 @@ def k_fold_split(X, y, k=5, shuffle=True):
     for i in range(k):
         test_idx = folds[i]
 
-        train_idx = np.concatenate([
-            folds[j] for j in range(k) if j != i
-        ])
+        train_idx = np.concatenate([folds[j] for j in range(k) if j != i])
 
-        yield (
-            X[train_idx],
-            y[train_idx],
-            X[test_idx],
-            y[test_idx]
-        )
+        yield (X[train_idx], y[train_idx], X[test_idx], y[test_idx])

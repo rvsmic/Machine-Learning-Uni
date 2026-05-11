@@ -1,6 +1,7 @@
 import numpy as np
 from collections import Counter
 
+
 def entropy(y):
     counts = np.bincount(y)
     probs = counts[counts > 0] / len(y)
@@ -20,6 +21,7 @@ def information_gain(y, y_left, y_right):
 
     return H_parent - H_children
 
+
 def split_dataset(X, y, feature_idx, threshold, is_categorical):
     if is_categorical:
         left_mask = X[:, feature_idx] == threshold
@@ -28,10 +30,8 @@ def split_dataset(X, y, feature_idx, threshold, is_categorical):
 
     right_mask = ~left_mask
 
-    return (
-        X[left_mask], y[left_mask],
-        X[right_mask], y[right_mask]
-    )
+    return (X[left_mask], y[left_mask], X[right_mask], y[right_mask])
+
 
 def generate_random_test(X, feature_types):
     n_features = X.shape[1]
@@ -53,6 +53,7 @@ def generate_random_test(X, feature_types):
 
     return feature_idx, threshold, is_categorical
 
+
 def tournament_selection(X, y, feature_types, tournament_size=2):
     best_test = None
     best_ig = -1
@@ -69,6 +70,7 @@ def tournament_selection(X, y, feature_types, tournament_size=2):
             best_test = (feature_idx, threshold, is_categorical)
 
     return best_test
+
 
 def best_split_full_search(X, y, feature_types):
     best_ig = -1
@@ -101,6 +103,7 @@ def best_split_full_search(X, y, feature_types):
 
     return best_split
 
+
 class Node:
     def __init__(self, depth=0):
         self.depth = depth
@@ -108,13 +111,21 @@ class Node:
         self.threshold = None
         self.is_categorical = None
 
-        self.left = None  #   if  
-        self.right = None # not leaf
+        self.left = None  #   if
+        self.right = None  # not leaf
 
-        self.label = None   #if leaf
+        self.label = None  # if leaf
+
 
 class DecisionTree:
-    def __init__(self, max_depth=None, min_samples_split=2, tournament_size=2, feature_types=None, split_strategy="tournament"):
+    def __init__(
+        self,
+        max_depth=None,
+        min_samples_split=2,
+        tournament_size=2,
+        feature_types=None,
+        split_strategy="tournament",
+    ):
         self.max_depth = max_depth
         self.min_samples_split = min_samples_split
         self.tournament_size = tournament_size
