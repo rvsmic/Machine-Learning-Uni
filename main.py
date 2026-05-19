@@ -1,5 +1,5 @@
 import pandas as pd
-from config import (
+from configs.test4 import (
     DATASETS,
     N_TREES,
     MAX_DEPTHS,
@@ -75,6 +75,7 @@ def single_experiment(
         for X_train, y_train, X_test, y_test in k_fold_split(
             X, y, k=FOLD_SPLIT_K_NUMBER
         ):
+            # print("Starting classic fit...")
             # classic rf
             classic_model = RandomForest(
                 n_trees=n_trees,
@@ -85,6 +86,8 @@ def single_experiment(
 
             _, train_time = classic_model.fit(X_train, y_train)
             classic_preds = classic_model.predict(X_test)
+
+            # print("Classic prediction distribution:", np.unique(classic_preds, return_counts=True))
 
             classic_acc = accuracy(y_test, classic_preds)
             classic_f1 = f1_score(y_test, classic_preds)
@@ -103,7 +106,6 @@ def single_experiment(
 
             _, train_time = tournament_model.fit(X_train, y_train)
             tournament_preds = tournament_model.predict(X_test)
-
             tournament_acc = accuracy(y_test, tournament_preds)
             tournament_f1 = f1_score(y_test, tournament_preds)
             trn_acc.append(tournament_acc)
@@ -151,16 +153,17 @@ def single_experiment(
 
 
 def run_experiments():
+    all_results = []
+    
     for dataset_name in DATASETS.keys():
         pretty_name = dataset_name.replace("_", " ").capitalize()
         print(
             f"\n=== Results for '{pretty_name}' dataset (for {TEST_RUN_COUNT} runs) ==="
         )
+        X, y, feature_types = load_dataset(dataset_name)
         for n_trees in N_TREES:
             for max_depth in MAX_DEPTHS:
                 for tournament_size in TOURNAMENT_SIZES:
-                    X, y, feature_types = load_dataset(dataset_name)
-
                     results = single_experiment(
                         X,
                         y,
@@ -171,7 +174,38 @@ def run_experiments():
                         run_count=TEST_RUN_COUNT,
                     )
 
+                    all_results.append({
+                        "dataset": dataset_name,
+                        "n_trees": n_trees,
+                        "max_depth": max_depth,
+                        "tournament_size": tournament_size,
+
+                        "classic_accuracy":
+                            results["classic"]["accuracy"]["mean"],
+
+                        "tournament_accuracy":
+                            results["tournament"]["accuracy"]["mean"],
+
+                        "classic_f1":
+                            results["classic"]["f1_score"]["mean"],
+
+                        "tournament_f1":
+                            results["tournament"]["f1_score"]["mean"],
+
+                        "classic_fit_time":
+                            results["classic"]["fit_time"],
+
+                        "tournament_fit_time":
+                            results["tournament"]["fit_time"],
+                    })
+
                     print_results(results, n_trees, max_depth, tournament_size)
+
+    df = pd.DataFrame(all_results)
+
+    print(df)
+
+    df.to_csv("test4.csv", index=False)
 
 
 if __name__ == "__main__":
