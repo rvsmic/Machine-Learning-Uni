@@ -30,3 +30,31 @@ def f1_score(y_true, y_pred, positive_class=1):
         return 0
 
     return 2 * (precision * recall) / (precision + recall)
+
+def confusion_stats(y_true, y_pred, positive_class=1):
+    matrix = confusion_matrix(y_true, y_pred)
+
+    tp = matrix[positive_class][positive_class]
+
+    tn = 0
+    fp = 0
+    fn = 0
+
+    for true_class in matrix:
+        for pred_class in matrix[true_class]:
+
+            if true_class != positive_class and pred_class != positive_class:
+                tn += matrix[true_class][pred_class]
+
+            elif true_class != positive_class and pred_class == positive_class:
+                fp += matrix[true_class][pred_class]
+
+            elif true_class == positive_class and pred_class != positive_class:
+                fn += matrix[true_class][pred_class]
+
+    return {
+        "TP": tp,
+        "TN": tn,
+        "FP": fp,
+        "FN": fn
+    }

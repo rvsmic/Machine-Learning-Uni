@@ -11,7 +11,7 @@ from data.loader import load_dataset
 import numpy as np
 from algorythms.random_forest import RandomForest
 from utils.validation import k_fold_split
-from utils.metrics import accuracy, f1_score
+from utils.metrics import accuracy, f1_score, confusion_stats
 from tqdm import tqdm
 
 
@@ -56,6 +56,14 @@ def single_experiment(
     avg_tournament_f1 = []
     avg_classic_fit_times = []
     avg_tournament_fit_times = []
+    avg_classic_tp=[]
+    avg_classic_tn=[]
+    avg_classic_fp=[]
+    avg_classic_fn=[]
+    avg_tournament_tp=[]
+    avg_tournament_tn=[]
+    avg_tournament_fp=[]
+    avg_tournament_fn=[]
 
     for run in tqdm(range(run_count), desc="Running experiments"):
         np.random.seed(run)
@@ -86,6 +94,15 @@ def single_experiment(
 
             _, train_time = classic_model.fit(X_train, y_train)
             classic_preds = classic_model.predict(X_test)
+            classic_cm = confusion_stats(
+                y_test,
+                classic_preds
+            )
+
+            avg_classic_tp.append(classic_cm["TP"])
+            avg_classic_tn.append(classic_cm["TN"])
+            avg_classic_fp.append(classic_cm["FP"])
+            avg_classic_fn.append(classic_cm["FN"])
 
             # print("Classic prediction distribution:", np.unique(classic_preds, return_counts=True))
 
@@ -106,6 +123,26 @@ def single_experiment(
 
             _, train_time = tournament_model.fit(X_train, y_train)
             tournament_preds = tournament_model.predict(X_test)
+            tournament_cm = confusion_stats(
+                y_test,
+                tournament_preds
+            )
+
+            avg_tournament_tp.append(
+                tournament_cm["TP"]
+            )
+
+            avg_tournament_tn.append(
+                tournament_cm["TN"]
+            )
+
+            avg_tournament_fp.append(
+                tournament_cm["FP"]
+            )
+
+            avg_tournament_fn.append(
+                tournament_cm["FN"]
+            )
             tournament_acc = accuracy(y_test, tournament_preds)
             tournament_f1 = f1_score(y_test, tournament_preds)
             trn_acc.append(tournament_acc)
@@ -133,6 +170,10 @@ def single_experiment(
                 "max": np.max(avg_classic_f1),
             },
             "fit_time": np.mean(avg_classic_fit_times),
+            "TP": np.mean(avg_classic_tp),
+            "TN": np.mean(avg_classic_tn),
+            "FP": np.mean(avg_classic_fp),
+            "FN": np.mean(avg_classic_fn),
         },
         "tournament": {
             "accuracy": {
@@ -148,6 +189,10 @@ def single_experiment(
                 "max": np.max(avg_tournament_f1),
             },
             "fit_time": np.mean(avg_tournament_fit_times),
+            "TP": np.mean(avg_tournament_tp),
+            "TN": np.mean(avg_tournament_tn),
+            "FP": np.mean(avg_tournament_fp),
+            "FN": np.mean(avg_tournament_fn),
         },
     }
 
@@ -197,6 +242,30 @@ def run_experiments():
 
                         "tournament_fit_time":
                             results["tournament"]["fit_time"],
+
+                        "classic_tp":
+                            results["classic"]["TP"],
+
+                        "classic_tn":
+                            results["classic"]["TN"],
+
+                        "classic_fp":
+                            results["classic"]["FP"],
+
+                        "classic_fn":
+                            results["classic"]["FN"],
+
+                        "tournament_tp":
+                            results["tournament"]["TP"],
+
+                        "tournament_tn":
+                            results["tournament"]["TN"],
+
+                        "tournament_fp":
+                            results["tournament"]["FP"],
+
+                        "tournament_fn":
+                            results["tournament"]["FN"],
                     })
 
                     print_results(results, n_trees, max_depth, tournament_size)
@@ -205,7 +274,7 @@ def run_experiments():
 
     print(df)
 
-    df.to_csv("test4.csv", index=False)
+    df.to_csv("test0.csv", index=False)
 
 
 if __name__ == "__main__":
