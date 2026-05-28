@@ -1,3 +1,5 @@
+# Yan Korzun, Michał Rusinek
+
 # Dataset friendly names, their index number in the UCI repository and their positive class labels (for binary classification)
 DATASETS = {
     "mushrooms": {"id": 73, "positive_classes": ("p",)},
@@ -12,14 +14,6 @@ DATASETS = {
 # Column names to drop from feature types
 COL_ROLES_TO_DROP = ("ID", "Target")
 
-# Random Forest hyperparameters - 'None' for no limit
-# N_TREES = [10, 50, 100]
-N_TREES = [10]
-# MAX_DEPTHS = [5, 10, 15, None]
-MAX_DEPTHS = [5]
-# TOURNAMENT_SIZES = [2, 3, 5]
-TOURNAMENT_SIZES = [2]
-
 # Feature types to be considered categorical
 CATEGORICAL_FEATURES = ("Categorical", "Binary")
 
@@ -33,5 +27,44 @@ ONE_HOT_FEATURES = ("Date",)
 FOLD_SPLIT_K_NUMBER = 5
 
 # Number of runs for each experiment (with different random seeds)
-# TEST_RUN_COUNT = 25
-TEST_RUN_COUNT = 3
+TEST_RUN_COUNT = 25
+
+# Default Random Forest hyperparameters - 'None' for no limit
+DEFAULT_RF_CONFIG = {
+    "n_trees": [10, 50, 100],
+    "max_depths": [5, 10, 15, None],
+    "tournament_sizes": [2, 3, 5],
+    "output_file": "results/default_analysis.csv",
+}
+
+# General algorythms comparison
+GENERAL_ANALYSIS_RF_CONFIG = {
+    "n_trees": [10],
+    "max_depths": [5],
+    "tournament_sizes": [5],
+    "output_file": "results/general_analysis.csv",
+}
+
+# Analyzing depth influence
+DEPTH_ANALYSIS_RF_CONFIG = {
+    "n_trees": [10],
+    "max_depths": [2, 5, 10, None],
+    "tournament_sizes": [5],
+    "output_file": "results/depth_analysis.csv",
+}
+
+# Analyzing influence of tree number
+TREE_NUMBER_ANALYSIS_RF_CONFIG = {
+    "n_trees": [2, 4, 10, 20, 50, 100],
+    "max_depths": [5],
+    "tournament_sizes": [5],
+    "output_file": "results/tree_number_analysis.csv",
+}
+
+# Analyzing influence of tournament size
+TOURNAMENT_SIZE_ANALYSIS_RF_CONFIG = {
+    "n_trees": [10],
+    "max_depths": [5],
+    "tournament_sizes": [2, 5, 10, 25],
+    "output_file": "results/tournament_size_analysis.csv",
+}

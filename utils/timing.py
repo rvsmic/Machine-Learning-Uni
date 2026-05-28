@@ -1,3 +1,5 @@
+# Yan Korzun, Michał Rusinek
+
 import functools
 import time
 

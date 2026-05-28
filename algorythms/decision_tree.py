@@ -1,3 +1,5 @@
+# Yan Korzun, Michał Rusinek
+
 import numpy as np
 from collections import Counter
 
@@ -80,11 +82,7 @@ def best_split_full_search(X, y, feature_types):
 
     feature_subset_size = int(np.sqrt(n_features))
 
-    feature_indices = np.random.choice(
-        n_features,
-        feature_subset_size,
-        replace=False
-    )
+    feature_indices = np.random.choice(n_features, feature_subset_size, replace=False)
 
     for feature_idx in feature_indices:
 
@@ -101,11 +99,7 @@ def best_split_full_search(X, y, feature_types):
             MAX_THRESHOLDS = 50
 
             if len(thresholds) > MAX_THRESHOLDS:
-                thresholds = np.random.choice(
-                thresholds,
-                MAX_THRESHOLDS,
-                replace=False
-            )
+                thresholds = np.random.choice(thresholds, MAX_THRESHOLDS, replace=False)
 
         for threshold in thresholds:
             X_l, y_l, X_r, y_r = split_dataset(

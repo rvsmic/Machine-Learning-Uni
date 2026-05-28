@@ -1,3 +1,5 @@
+# Yan Korzun, Michał Rusinek
+
 import numpy as np
 
 
@@ -31,6 +33,7 @@ def f1_score(y_true, y_pred, positive_class=1):
 
     return 2 * (precision * recall) / (precision + recall)
 
+
 def confusion_stats(y_true, y_pred, positive_class=1):
     matrix = confusion_matrix(y_true, y_pred)
 
@@ -52,9 +55,4 @@ def confusion_stats(y_true, y_pred, positive_class=1):
             elif true_class == positive_class and pred_class != positive_class:
                 fn += matrix[true_class][pred_class]
 
-    return {
-        "TP": tp,
-        "TN": tn,
-        "FP": fp,
-        "FN": fn
-    }
+    return {"TP": tp, "TN": tn, "FP": fp, "FN": fn}
