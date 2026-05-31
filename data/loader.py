@@ -1,3 +1,5 @@
+# Yan Korzun, Michał Rusinek
+
 import numpy as np
 from ucimlrepo import fetch_ucirepo
 from config import (
@@ -10,8 +12,6 @@ from config import (
 
 
 def fetch_dataset(id):
-    """Fetches dataset from UCI repository by ID and returns features, targets and feature types"""
-
     print(f"Fetching dataset with ID {id} from UCI repository...", end=" ")
     dataset = fetch_ucirepo(id=id)
     print("Success!")
@@ -31,8 +31,6 @@ def fetch_dataset(id):
 
 
 def load_dataset(dataset_name):
-    """Loads dataset by name, processes features and returns X, y and feature types (list of booleans indicating if feature is categorical)"""
-
     dataset_info = DATASETS.get(dataset_name)
     if not dataset_info:
         raise ValueError(f"Dataset '{dataset_name}' not found in configuration")
@@ -47,6 +45,7 @@ def load_dataset(dataset_name):
         )
 
     col_idxs_to_drop = []
+    # Process features based on their types
     for col_idx, ft in enumerate(feature_types.copy()):
         if ft in CATEGORICAL_FEATURES:
             col = X_raw[:, col_idx]

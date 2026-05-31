@@ -1,3 +1,5 @@
+# Yan Korzun, Michał Rusinek
+
 from collections import Counter
 from algorythms.decision_tree import DecisionTree
 import numpy as np
