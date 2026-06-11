@@ -209,7 +209,9 @@ def single_experiment(
 def run_experiments(config=DEFAULT_RF_CONFIG):
     all_results = []
 
-    for dataset_name in DATASETS.keys():
+    datasets_to_run = config.get("datasets", DATASETS.keys())
+
+    for dataset_name in datasets_to_run:
         pretty_name = dataset_name.replace("_", " ").capitalize()
         print(
             f"\n=== Results for '{pretty_name}' dataset (for {TEST_RUN_COUNT} runs) ==="
@@ -287,8 +289,20 @@ def run_experiments(config=DEFAULT_RF_CONFIG):
 
     if not os.path.exists("results"):
         os.makedirs("results")
-    df = pd.DataFrame(all_results)
-    df.to_csv(config["output_file"], index=False, float_format="%.2f")
+
+    new_df = pd.DataFrame(all_results)
+    output_file = config["output_file"]
+
+    # Update only new datasets results
+    if os.path.exists(output_file):
+        old_df = pd.read_csv(output_file)
+        datasets_run = new_df["dataset"].unique()
+        old_df = old_df[~old_df["dataset"].isin(datasets_run)]
+        final_df = pd.concat([old_df, new_df], ignore_index=True)
+    else:
+        final_df = new_df
+
+    final_df.to_csv(output_file, index=False, float_format="%.2f")
 
 
 if __name__ == "__main__":

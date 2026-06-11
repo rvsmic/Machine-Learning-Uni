@@ -87,4 +87,4 @@ def load_dataset(dataset_name):
     print(
         f"Processed dataset '{dataset_name}' with {X_raw.shape[1]} features (after one-hot encoding) and {len(feature_types)} feature types"
     )
-    return X_raw, y, feature_types
+    return X_raw.astype(np.float32), y, feature_types

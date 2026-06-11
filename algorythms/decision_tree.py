@@ -1,71 +1,107 @@
 # Yan Korzun, Michał Rusinek
 
 import numpy as np
-from collections import Counter
+import math
 
 
-def entropy(y):
-    counts = np.bincount(y)
-    probs = counts[counts > 0] / len(y)
-    return -np.sum(probs * np.log2(probs))
+def entropy(n, ones):
+    if n == 0:
+        return 0.0
+    # probablity of 1 and 0
+    p1 = ones / n
+    p0 = 1.0 - p1
+    if p1 == 0.0 or p0 == 0.0:
+        return 0.0
+    return -(p1 * math.log2(p1) + p0 * math.log2(p0))
 
 
-def information_gain(y, y_left, y_right):
-    if len(y_left) == 0 or len(y_right) == 0:
-        return 0
+def information_gain(H_parent, n_l, ones_l, n_r, ones_r, n_total):
+    if n_l == 0 or n_r == 0:
+        return 0.0
 
-    H_parent = entropy(y)
+    w_left = n_l / n_total
+    w_right = n_r / n_total
 
-    w_left = len(y_left) / len(y)
-    w_right = len(y_right) / len(y)
-
-    H_children = w_left * entropy(y_left) + w_right * entropy(y_right)
+    H_children = w_left * entropy(n_l, ones_l) + w_right * entropy(n_r, ones_r)
 
     return H_parent - H_children
 
 
-def split_dataset(X, y, feature_idx, threshold, is_categorical):
+def split_indices(X, indices, feature_idx, threshold, is_categorical):
+    values = X[indices, feature_idx]
     if is_categorical:
-        left_mask = X[:, feature_idx] == threshold
+        left_mask = values == threshold
     else:
-        left_mask = X[:, feature_idx] < threshold
+        left_mask = values < threshold
 
-    right_mask = ~left_mask
-
-    return (X[left_mask], y[left_mask], X[right_mask], y[right_mask])
+    return indices[left_mask], indices[~left_mask]
 
 
-def generate_random_test(X, feature_types):
+def evaluate_split_ig(
+    values, y_node, threshold, is_categorical, H_parent, ones_total, n_total
+):
+    if is_categorical:
+        left_mask = values == threshold
+    else:
+        left_mask = values < threshold
+
+    n_l = np.count_nonzero(left_mask)
+    n_r = n_total - n_l
+
+    if n_l == 0 or n_r == 0:
+        return -1.0
+
+    ones_l = np.count_nonzero(y_node & left_mask)
+    ones_r = ones_total - ones_l
+
+    return information_gain(H_parent, n_l, ones_l, n_r, ones_r, n_total)
+
+
+def generate_random_test(X, indices, feature_types):
     n_features = X.shape[1]
 
     feature_idx = np.random.randint(0, n_features)
     is_categorical = feature_types[feature_idx]
 
-    values = X[:, feature_idx]
+    values = X[indices, feature_idx]
 
     if is_categorical:
-        threshold = np.random.choice(values)
+        idx = np.random.randint(0, len(values))
+        threshold = values[idx]
     else:
-        unique_vals = np.unique(values)
-        if len(unique_vals) == 1:
-            threshold = unique_vals[0]
+        if len(values) < 2:
+            threshold = values[0]
         else:
-            idx = np.random.randint(0, len(unique_vals) - 1)
-            threshold = (unique_vals[idx] + unique_vals[idx + 1]) / 2
+            idx1 = np.random.randint(0, len(values))
+            v1 = values[idx1]
 
-    return feature_idx, threshold, is_categorical
+            different_values = values[values != v1]
+
+            if len(different_values) == 0:
+                threshold = v1
+            else:
+                idx2 = np.random.randint(0, len(different_values))
+                v2 = different_values[idx2]
+                threshold = (v1 + v2) / 2.0
+
+    return feature_idx, threshold, is_categorical, values
 
 
-def tournament_selection(X, y, feature_types, tournament_size=2):
+def tournament_selection(
+    X, y, indices, feature_types, tournament_size, H_parent, ones_total, y_node
+):
     best_test = None
     best_ig = -1
+    n_total = len(indices)
 
     for _ in range(tournament_size):
-        feature_idx, threshold, is_categorical = generate_random_test(X, feature_types)
+        feature_idx, threshold, is_categorical, values = generate_random_test(
+            X, indices, feature_types
+        )
 
-        X_l, y_l, X_r, y_r = split_dataset(X, y, feature_idx, threshold, is_categorical)
-
-        ig = information_gain(y, y_l, y_r)
+        ig = evaluate_split_ig(
+            values, y_node, threshold, is_categorical, H_parent, ones_total, n_total
+        )
 
         if ig > best_ig:
             best_ig = ig
@@ -74,9 +110,10 @@ def tournament_selection(X, y, feature_types, tournament_size=2):
     return best_test
 
 
-def best_split_full_search(X, y, feature_types):
+def best_split_full_search(X, y, indices, feature_types, H_parent, ones_total, y_node):
     best_ig = -1
     best_split = None
+    n_total = len(indices)
 
     n_features = X.shape[1]
 
@@ -87,7 +124,7 @@ def best_split_full_search(X, y, feature_types):
     for feature_idx in feature_indices:
 
         is_categorical = feature_types[feature_idx]
-        values = X[:, feature_idx]
+        values = X[indices, feature_idx]
 
         if is_categorical:
             thresholds = np.unique(values)
@@ -102,11 +139,9 @@ def best_split_full_search(X, y, feature_types):
                 thresholds = np.random.choice(thresholds, MAX_THRESHOLDS, replace=False)
 
         for threshold in thresholds:
-            X_l, y_l, X_r, y_r = split_dataset(
-                X, y, feature_idx, threshold, is_categorical
+            ig = evaluate_split_ig(
+                values, y_node, threshold, is_categorical, H_parent, ones_total, n_total
             )
-
-            ig = information_gain(y, y_l, y_r)
 
             if ig > best_ig:
                 best_ig = ig
@@ -144,68 +179,101 @@ class DecisionTree:
         self.root = None
         self.split_strategy = split_strategy
 
-    def fit(self, X, y):
-        self.root = self._build_tree(X, y, depth=0)
+    def fit(self, X, y, indices=None):
+        if y.dtype != bool:
+            y = y.astype(bool)
+        if indices is None:
+            indices = np.arange(len(y))
+        self.root = self._build_tree(X, y, indices, depth=0)
 
-    def _build_tree(self, X, y, depth):
+    def _build_tree(self, X, y, indices, depth):
         node = Node(depth)
 
+        n_node = len(indices)
+        y_node = y[indices]
+
         # stop conditions
-        if len(set(y)) == 1:
-            node.label = y[0]
+        ones_total = np.count_nonzero(y_node)
+        if ones_total == 0 or ones_total == n_node:
+            node.label = 1 if y_node[0] else 0
             return node
 
         if self.max_depth is not None and depth >= self.max_depth:
-            node.label = self._majority_class(y)
+            node.label = self._majority_class(y_node)
             return node
 
-        if len(y) < self.min_samples_split:
-            node.label = self._majority_class(y)
+        if n_node < self.min_samples_split:
+            node.label = self._majority_class(y_node)
             return node
+
+        H_parent = entropy(n_node, ones_total)
 
         if self.split_strategy == "tournament":
-            split = tournament_selection(X, y, self.feature_types, self.tournament_size)
+            split = tournament_selection(
+                X,
+                y,
+                indices,
+                self.feature_types,
+                self.tournament_size,
+                H_parent,
+                ones_total,
+                y_node,
+            )
         else:
-            split = best_split_full_search(X, y, self.feature_types)
+            split = best_split_full_search(
+                X, y, indices, self.feature_types, H_parent, ones_total, y_node
+            )
 
         if split is None:
-            node.label = self._majority_class(y)
+            node.label = self._majority_class(y_node)
             return node
 
         feature_idx, threshold, is_categorical = split
 
-        X_l, y_l, X_r, y_r = split_dataset(X, y, feature_idx, threshold, is_categorical)
+        left_indices, right_indices = split_indices(
+            X, indices, feature_idx, threshold, is_categorical
+        )
 
-        if len(y_l) == 0 or len(y_r) == 0:
-            node.label = self._majority_class(y)
+        if len(left_indices) == 0 or len(right_indices) == 0:
+            node.label = self._majority_class(y_node)
             return node
 
         node.feature_idx = feature_idx
         node.threshold = threshold
         node.is_categorical = is_categorical
 
-        node.left = self._build_tree(X_l, y_l, depth + 1)
-        node.right = self._build_tree(X_r, y_r, depth + 1)
+        node.left = self._build_tree(X, y, left_indices, depth + 1)
+        node.right = self._build_tree(X, y, right_indices, depth + 1)
 
         return node
 
     def _majority_class(self, y):
-        return Counter(y).most_common(1)[0][0]
+        if len(y) == 0:
+            return 0
+        return 1 if np.mean(y) >= 0.5 else 0
 
     def predict(self, X):
-        return np.array([self._predict_one(x, self.root) for x in X])
+        preds = np.zeros(X.shape[0], dtype=int)
+        self._predict_all(X, self.root, np.arange(X.shape[0]), preds)
+        return preds
 
-    def _predict_one(self, x, node):
+    def _predict_all(self, X, node, indices, preds):
+        if len(indices) == 0:
+            return
+
         if node.label is not None:
-            return node.label
+            preds[indices] = node.label
+            return
 
         if node.is_categorical:
-            if x[node.feature_idx] == node.threshold:
-                return self._predict_one(x, node.left)
-            else:
-                return self._predict_one(x, node.right)
+            left_mask = X[indices, node.feature_idx] == node.threshold
         else:
-            if x[node.feature_idx] < node.threshold:
-                return self._predict_one(x, node.left)
-            else:
-                return self._predict_one(x, node.right)
+            left_mask = X[indices, node.feature_idx] < node.threshold
+
+        left_indices = indices[left_mask]
+        right_indices = indices[~left_mask]
+
+        if len(left_indices) > 0:
+            self._predict_all(X, node.left, left_indices, preds)
+        if len(right_indices) > 0:
+            self._predict_all(X, node.right, right_indices, preds)

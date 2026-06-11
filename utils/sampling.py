@@ -3,7 +3,5 @@
 import numpy as np
 
 
-def bootstrap_sample(X, y):
-    n = len(X)
-    indices = np.random.choice(n, size=n, replace=True)
-    return X[indices], y[indices]
+def bootstrap_indices(n):
+    return np.random.randint(0, n, size=n)
